@@ -40,6 +40,7 @@ Use only what your plugin needs:
 - `xovi-notifications.h`: [notification events and state queries](docs/notification-events.md), ABI 3 (breaking change).
 - `xovi-sockets.h`: [managed Unix Socket services](docs/managed-sockets.md), ABI 1; external clients need no SDK.
 - `qrr-api.h`: qt-resource-rebuilder injection feedback; not proof of successful QML rendering.
+- `nfj-capabilities.h`: uncached presence checks for the separate service-login and NFJ-sync markers. These control optional UI injection, never API authorization.
 - `xovi_controls.qrc`: shared QML controls; embed only if your page imports them.
 - `i18n.pri` / `xovi-i18n.h`: optional translation helpers. Catalogs belong to each plugin.
 
@@ -76,15 +77,67 @@ Rebuild SDK consumers together to remove old file-reading implementations;
 manager-ui must also be updated to supply the native runtime value. Without a
 runtime observer, the SDK stays unsynchronized rather than guessing a locale.
 
-## Text weight
+## Native typography and the shared source
 
-Ordinary labels and buttons use `Typography.weight` (`Font.Normal`). Do not set
-local `font.bold`, font names or literal font sizes on settings controls. For a
-semantic emphasis such as an unread notification title, use:
+Maintain controls only in this SDK repository (`rm-xovi-extensions/sdk` in the
+workspace). Each consumer's `sdk/` is a Git submodule, not a generated copy or
+a symlink. Consumers with the existing `XOVI_SDK` qmake variable can build against
+this checkout without modifying their own SDK submodule or unrelated dirty files:
+
+```sh
+XOVI_SDK=/absolute/path/to/rm-xovi-extensions/sdk qmake /path/to/plugin.pro
+```
+
+Both includes and `RESOURCES` must use that same `XOVI_SDK`; Advanced already
+does so. For reproducible standalone builds, the consumer owner can fetch the
+SDK commit and advance its gitlink after preserving/reconciling any local SDK
+changes. Do not force-reset a dirty submodule or copy individual controls into it.
+Build scripts must not rewrite the SDK. Existing binaries embed their old RCC;
+source changes take effect when consumers are rebuilt and the GUI restarted.
+Consumers embedded in the same process must use the same SDK revision because
+they register the same `/qt/qml/org/xovi/Controls` resource URLs.
+
+`qml/org/xovi/Controls/Typography.qml` reads the running host's
+`ArkTokens.Style` (or `Style.a11y` when `ArkTokens.Settings.accessibility` is on).
+`normal`, `strong`, and `caption` map to `body.md`, `body.md_strong`, and
+`caption.md`. Existing `pixelSize`, `weight`, and `family` are derived aliases,
+not another sizing scheme. `SettingsBody`, `SettingsLabel`, `SettingsTitle`,
+`SettingsPanel`, `SettingsSidebarItem` and `EButton` retain native component
+roles, spacing and state rendering. Choose the native `type`/`buttonSize` role;
+do not override each page's font family, pixel size or global Ark tokens.
+
+For a semantic emphasis such as an unread notification title, use:
 
 ```qml
 ELabel { text: qsTr("Import completed"); emphasized: !notification.read }
 ```
 
-`SettingsTitle` and the explicit Strong variants use `Typography.strong`.
-Document and wallpaper content may retain the user's own typography settings.
+`ELabel` is a native Body with Medium/MediumStrong roles. Native titles retain
+their own font family and size; they are not enlarged body text. Layouts use
+`ArkControls.Values.platform.padding/spacing` and orientation-aware `Values.margin`.
+Font files provide glyphs, not the host QML context or theme. Keep the host's
+QQmlEngine/creation context when opening a page. No document/reading/wallpaper
+font preferences are changed by these controls.
+
+## NFJ startup markers
+
+The launcher supplies absolute file paths in `NFJ_SERVICE_LOGIN_MARKER` and
+`NFJ_SYNC_MARKER`. Missing/unconfigured/non-file paths return false. Core's
+service-session owner creates/removes the first after login/logout or invalidation;
+The actual sync-route apply owner independently maintains the second; Cloud UI
+only consumes it. Files need
+no contents and must not contain tokens. A service login does not select NFJ sync.
+
+Call `NfjCapabilities::serviceLoginPresent()` (or `nfjSyncPresent()` for an
+NFJ-sync-specific feature) in `_xovi_construct` before registering its QRR patch.
+Skip registration entirely when absent. Keep login/management surfaces available.
+The reader never caches; the applied QMD and instantiated QML are process state.
+Changing the marker does not undo them. Existing session notifications can withdraw
+runtime contributions and stop work immediately; adding/removing a startup patch
+requires the normal coordinated GUI restart. A QMD-policy `injectionsSet` also
+only affects the next start; neither mechanism clears the shared QML cache.
+
+The marker is not an entitlement, identity, token or permission check. Actual
+operations still use the existing authenticated APIs. Gating QMD registration
+does not unload the already loaded native library; to prevent native loading too,
+use Manager's normal per-package disable path before the next start.

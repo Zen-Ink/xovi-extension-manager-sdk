@@ -2,5 +2,5 @@ import QtQuick
 import ark.controls as ArkControls
 
 ArkControls.Title {
-    typography: Typography.strong
+    // The native title role selects its own family, weight and line height.
 }

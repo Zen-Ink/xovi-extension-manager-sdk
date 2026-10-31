@@ -1,10 +1,10 @@
 import QtQuick
-Text {
+import ark.controls as ArkControls
+
+ArkControls.Body {
     property bool emphasized: false
     color: "black"
-    font.pixelSize: Typography.pixelSize
-    font.family: Typography.family
-    font.weight: emphasized ? Typography.strong.fontWeight : Typography.weight
+    type: emphasized ? ArkControls.Body.MediumStrong : ArkControls.Body.Medium
     wrapMode: Text.Wrap
     verticalAlignment: Text.AlignVCenter
 }

@@ -1,13 +1,15 @@
 pragma Singleton
 import QtQuick
+import ark.tokens as ArkTokens
 
 QtObject {
-    // Single source for extension UI typography. Do not alter global Ark tokens.
-    readonly property int pixelSize: 36
-    readonly property int weight: Font.Normal
-    readonly property string family: "reMarkable Sans"
-    readonly property var normal: ({fontFamily: family, fontSize: pixelSize,
-        fontWeight: weight, letterSpacing: 0, lineHeight: 1.25,
-        paragraphSpacing: 0, textCase: Font.MixedCase, textDecoration: false})
-    readonly property var strong: Object.assign({}, normal, {fontWeight: Font.Bold})
+    // Read the host's semantic roles, including its accessibility selection.
+    // Never copy font sizes or mutate xochitl's global tokens.
+    readonly property var tokens: ArkTokens.Settings.accessibility ? (ArkTokens.Style.a11y ?? ArkTokens.Style) : ArkTokens.Style
+    readonly property var normal: tokens.body.md
+    readonly property var strong: tokens.body.md_strong
+    readonly property var caption: tokens.caption.md
+    readonly property int pixelSize: normal.fontSize
+    readonly property int weight: normal.fontWeight
+    readonly property string family: normal.fontFamily
 }
