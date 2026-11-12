@@ -32,8 +32,9 @@ private:
 inline QString catalogLanguage(const QString &requested) {
     if (requested.trimmed().isEmpty()) return {};
     const QLocale locale(requested);
-    if(locale.language()!=QLocale::Chinese) return QStringLiteral("en");
-    return locale.script()==QLocale::TraditionalHanScript ? QStringLiteral("zh_TW") : QStringLiteral("zh_CN");
+    if(locale.language()==QLocale::Chinese)
+        return locale.script()==QLocale::TraditionalHanScript ? QStringLiteral("zh_TW") : QStringLiteral("zh_CN");
+    return locale.name().section(QLatin1Char('_'), 0, 0);
 }
 // One process-wide owner, shared through the application object rather than
 // header-local statics in separate DSOs. Catalogs stay independent and live for
@@ -81,10 +82,10 @@ private:
         if (old && old->property("language").toString()==language_) return;
         auto *next=new QTranslator(this);
         const auto path=QStringLiteral(":/xovi/i18n/")+id+"/"+id+"_"+language_+".qm";
-        if (!next->load(path)) {
-            qWarning("[xovi-i18n] catalog unavailable: %s",qPrintable(path));
+        if (!next->load(path) && !next->load(QStringLiteral(":/xovi/i18n/")+id+"/"+id+"_en.qm")) {
             delete next;
-            return; // Keep a working previous translation if loading fails.
+            if (old) { QCoreApplication::removeTranslator(old); delete old; catalogs_[id]=nullptr; }
+            return;
         }
         next->setObjectName("xoviUiTranslator:"+id);
         next->setProperty("language",language_);

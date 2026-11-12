@@ -3,9 +3,7 @@ isEmpty(XOVI_TRANSLATION_ID): error("Set XOVI_TRANSLATION_ID before including i1
 isEmpty(XOVI_TRANSLATION_DIR): error("Set XOVI_TRANSLATION_DIR before including i18n.pri")
 CONFIG += lrelease embed_translations
 QM_FILES_RESOURCE_PREFIX = /xovi/i18n/$$XOVI_TRANSLATION_ID
-TRANSLATIONS += $${XOVI_TRANSLATION_DIR}/$${XOVI_TRANSLATION_ID}_en.ts \
-                $${XOVI_TRANSLATION_DIR}/$${XOVI_TRANSLATION_ID}_zh_CN.ts \
-                $${XOVI_TRANSLATION_DIR}/$${XOVI_TRANSLATION_ID}_zh_TW.ts
+TRANSLATIONS += $$files($${XOVI_TRANSLATION_DIR}/$${XOVI_TRANSLATION_ID}_*.ts)
 INCLUDEPATH += $$PWD
 HEADERS += $$PWD/xovi-i18n.h
 # RCC emits identical exported initializer names for qmake_qmake_qm_files in
