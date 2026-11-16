@@ -39,7 +39,7 @@ Use only what your plugin needs:
 - `xovi-navigation.h`: optional native API for opening another plugin's settings.
 - `xovi-notifications.h`: [notification events and state queries](docs/notification-events.md), ABI 3 (breaking change).
 - `xovi-sockets.h`: [managed Unix Socket services](docs/managed-sockets.md), ABI 1; external clients need no SDK.
-- `xovi-usb.h`: optional Qt-thread read-only UDC observer; the caller supplies actual UDC state and charger-online paths. `configured` reports connected, `not attached` with offline charger reports disconnected, other states or read errors report unknown. This does not control USB or prove an event source works on an unverified device.
+- `xovi-usb.h`: optional Qt-thread read-only UDC observer; the caller supplies actual UDC state and charger-online paths. `configured` with online charger reports connected, `not attached` with offline charger reports disconnected, other states or read errors report unknown. This does not control USB or prove an event source works on an unverified device.
 - `qrr-api.h`: qt-resource-rebuilder injection feedback; not proof of successful QML rendering.
 - `nfj-capabilities.h`: uncached presence checks for the separate service-login and NFJ-sync markers. These control optional UI injection, never API authorization.
 - `xovi_controls.qrc`: shared QML controls; embed only if your page imports them.

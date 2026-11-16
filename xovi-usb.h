@@ -53,10 +53,11 @@ private:
         if (::lseek(fd_, 0, SEEK_SET) >= 0) {
             const auto count = ::read(fd_, buffer, sizeof(buffer));
             const auto raw = count > 0 ? QByteArray(buffer, int(count)).trimmed() : QByteArray();
-            if (raw == "configured") next = State::Connected;
-            else if (raw == "not attached") {
-                QFile power(powerPath_);
-                if (power.open(QIODevice::ReadOnly) && power.readAll().trimmed() == "0") next = State::Disconnected;
+            QFile power(powerPath_);
+            if (power.open(QIODevice::ReadOnly)) {
+                const auto online = power.readAll().trimmed();
+                if (raw == "configured" && online == "1") next = State::Connected;
+                else if (raw == "not attached" && online == "0") next = State::Disconnected;
             }
         }
         if (!published_ || next != state_) {
